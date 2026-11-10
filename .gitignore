@@ -32,6 +32,13 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+
+# SQLite databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +46,35 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+# Auto-added safety ignores
+venv/
+.venv/
+env/
+__pycache__/
+.pytest_cache/
+.next/
+.turbo/
+target/
+.zig-cache/
+.zig-local-cache/
+zig-out/
+CEdev-Windows.zip_extrait/
+syncthing-main/
+com.apple.recovery.boot/
+models_gguf/
+.platformio/
+*.exe
+*.dll
+*.so
+*.dylib
+*.dmg
+*.iso
+*.pkg
+*.msi
+*.wim
+*.ipsw
+*.gguf
+*.bak
+*.log
+*.pyc
+Thumbs.db
