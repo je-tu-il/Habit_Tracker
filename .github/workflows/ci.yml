@@ -1,33 +1,36 @@
-name: CI/CD Pipeline — Habit_Tracker
+name: Habit Tracker checks
 
 on:
   push:
-    branches: [ main, master, dev ]
+    branches: [main, master, dev]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  audit-and-test:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx --no-install expo export --platform ios --output-dir /tmp/habit-ios --max-workers 2
+
+  dependency-audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Security Scan
-        run: |
-          echo "Running dependency & secret audit..."
-
-      - name: Run Tests & Verification
-        run: |
-          echo "Executing automated test suite..."
-
-  build-and-package:
-    needs: audit-and-test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Docker Build Check
-        run: |
-          docker build . -t habit_tracker:latest || true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high

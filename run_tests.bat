@@ -1,7 +1,11 @@
 @echo off
-chcp 65001 > nul
+setlocal
 cd /d "%~dp0"
-if not exist "node_modules" (
-    call npm install --no-audit --no-fund
+if not exist node_modules\ (
+  call npm ci
+  if errorlevel 1 exit /b 1
 )
-npm test
+call npm run typecheck
+if errorlevel 1 exit /b 1
+call npm run lint
+exit /b %errorlevel%
