@@ -1,0 +1,155 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build Unsigned iOS IPA (LiveContainer)
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Select latest Xcode toolchain
+        run: |
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$LATEST_XCODE" ]; then
+            echo "Selecting $LATEST_XCODE"
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$LATEST_XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          swift -version
+
+      - name: Ensure CocoaPods
+        run: |
+          pod --version || sudo gem install cocoapods --no-document
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Run unit and workflow tests
+        run: npm test
+
+      - name: Validate Expo prebuild configuration
+        run: npx --no-install expo config --type prebuild --json > /dev/null
+
+      - name: Patch JSI headers (pre-prebuild)
+        run: node scripts/patch-jsi-noexcept.js
+
+      - name: Expo prebuild iOS
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ~/.cocoapods/cache
+          key: ${{ runner.os }}-cocoapods-cache-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-cocoapods-cache-
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: Patch Pod JSI headers (post-pod-install)
+        run: node scripts/patch-jsi-noexcept.js
+
+      - name: Build unsigned iOS app and package IPA
+        run: |
+          cd ios
+          WORKSPACE=$(find . -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          test -n "$WORKSPACE" || { echo "Error: .xcworkspace was not generated"; exit 1; }
+          SCHEME=$(xcodebuild -workspace "$WORKSPACE" -list -json | jq -r '.workspace.schemes[0]')
+          test -n "$SCHEME" && test "$SCHEME" != "null" || { echo "Error: Xcode scheme not found"; exit 1; }
+          echo "Building workspace=$WORKSPACE scheme=$SCHEME"
+
+          xcodebuild -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            clean build
+
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP_PATH" || { echo "Error: .app bundle not produced"; exit 1; }
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r ../HabitFlow-unsigned.ipa Payload
+          cd ..
+          ls -lh HabitFlow-unsigned.ipa
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HabitFlow-ios-unsigned-ipa
+          path: HabitFlow-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-ios]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    steps:
+      - name: Download iOS IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: HabitFlow-ios-unsigned-ipa
+          path: release-files
+
+      - name: Determine release tag
+        id: vars
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.vars.outputs.tag }}
+          name: "HabitFlow ${{ steps.vars.outputs.tag }}"
+          body: |
+            ## HabitFlow iOS (Unsigned IPA)
+
+            - **HabitFlow-unsigned.ipa**: Unsigned IPA compatible with LiveContainer, AltStore, SideStore, Sideloadly, and TrollStore.
+          files: |
+            release-files/*.ipa
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

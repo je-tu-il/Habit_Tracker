@@ -37,6 +37,7 @@
     "web": "expo start --web",
     "drizzle:generate": "drizzle-kit generate",
     "lint": "expo lint",
+    "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true,
