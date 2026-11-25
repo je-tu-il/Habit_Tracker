@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Habit_Tracker",
-    "slug": "Habit_Tracker",
+    "name": "HabitFlow",
+    "slug": "habitflow",
     "scheme": "habittracker",
     "version": "1.0.0",
     "orientation": "portrait",
