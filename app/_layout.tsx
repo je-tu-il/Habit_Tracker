@@ -64,8 +64,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: '#000000' },
-          headerTintColor: '#FFFFFF',
+          headerStyle: { backgroundColor: '#212723' },
+          headerTintColor: '#FFFAF0',
           headerTitleStyle: { fontWeight: '800' },
           contentStyle: { backgroundColor: '#F4F4F5' },
         }}
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 16,
     fontWeight: '700',
-    color: '#000000',
+    color: '#212723',
   },
   errorTitle: {
     fontSize: 20,

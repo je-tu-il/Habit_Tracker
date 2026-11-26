@@ -102,7 +102,7 @@ export default function DailyDashboard() {
               refreshing={isRefreshing}
               onRefresh={onRefresh}
               tintColor="#000000"
-              colors={['#000000']}
+              colors={['#212723']}
             />
           }
         >
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   header: {
     paddingVertical: 20,
     borderBottomWidth: 2,
-    borderBottomColor: '#000000',
+    borderBottomColor: '#212723',
     marginBottom: 20,
   },
   headerTop: {
@@ -183,17 +183,17 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 36,
     fontWeight: '900',
-    color: '#000000',
+    color: '#212723',
     letterSpacing: -1,
   },
   manageButton: {
-    backgroundColor: '#000000',
+    backgroundColor: '#212723',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 6,
   },
   manageButtonText: {
-    color: '#FFFFFF',
+    color: '#FFFAF0',
     fontWeight: '800',
     fontSize: 13,
     letterSpacing: 1,
@@ -206,9 +206,9 @@ const styles = StyleSheet.create({
     marginTop: 48,
     padding: 32,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FFFAF0',
     borderWidth: 2,
-    borderColor: '#000000',
+    borderColor: '#212723',
     borderRadius: 8,
   },
   emptyTitle: {
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.5,
     marginBottom: 8,
-    color: '#000000',
+    color: '#212723',
   },
   emptySubtitle: {
     fontSize: 14,
@@ -226,13 +226,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   createButton: {
-    backgroundColor: '#000000',
+    backgroundColor: '#212723',
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 6,
   },
   createButtonText: {
-    color: '#FFFFFF',
+    color: '#FFFAF0',
     fontWeight: '800',
     fontSize: 14,
     letterSpacing: 0.5,
